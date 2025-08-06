@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Captioning</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+        }
+        .container {
+            background-color: #fff;
+            padding: 2em;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 600px;
+        }
+        h1 {
+            color: #333;
+        }
+        input[type="file"] {
+            margin-top: 1em;
+            padding: 0.5em;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            margin-top: 1em;
+            padding: 0.75em 1.5em;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #image-preview {
+            margin-top: 1em;
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 4px;
+        }
+        #caption-result {
+            margin-top: 1.5em;
+            padding: 1em;
+            background-color: #e9ecef;
+            border-left: 5px solid #007bff;
+            font-size: 1.2em;
+            color: #333;
+        }
+        #loading {
+            margin-top: 1em;
+            display: none;
+            font-style: italic;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI Image Captioning</h1>
+        <p>Upload an image and let the AI generate a description.</p>
+        <form id="upload-form">
+            <input type="file" name="image" id="image-input" accept="image/*" required>
+            <button type="submit">Generate Caption</button>
+        </form>
+        <img id="image-preview" src="#" alt="Image preview">
+        <p id="loading">Generating caption...</p>
+        <div id="caption-result">
+            <p>Your caption will appear here.</p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('upload-form');
+        const imageInput = document.getElementById('image-input');
+        const imagePreview = document.getElementById('image-preview');
+        const captionResult = document.getElementById('caption-result');
+        const loadingMessage = document.getElementById('loading');
+
+        // Display image preview when a file is selected
+        imageInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Handle form submission
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const file = imageInput.files[0];
+            if (!file) {
+                alert('Please select an image file.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            // Show loading state
+            loadingMessage.style.display = 'block';
+            captionResult.innerHTML = '<p>Your caption will appear here.</p>';
+
+            try {
+                const response = await fetch('/caption', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                // Hide loading state
+                loadingMessage.style.display = 'none';
+
+                if (response.ok) {
+                    captionResult.innerHTML = `<p>${data.caption}</p>`;
+                } else {
+                    captionResult.innerHTML = `<p style="color: red;">Error: ${data.error}</p>`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                loadingMessage.style.display = 'none';
+                captionResult.innerHTML = `<p style="color: red;">Failed to connect to the server.</p>`;
+            }
+        });
+    </script>
+</body>
+</html>
